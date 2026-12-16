@@ -11,6 +11,11 @@ module.exports = {
             new webpack.DefinePlugin({
                 'process.env': {
                     PACKAGE_VERSION: '"' + version + '"',
+                    // Where the tune index is served from. Set
+                    //  VUE_APP_INDEX_BASE=/res to use files in public/res/.
+                    INDEX_BASE: JSON.stringify(
+                        process.env.VUE_APP_INDEX_BASE ||
+                        'https://folkfriend-app-data.web.app'),
                 },
             }),
         ],

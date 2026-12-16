@@ -6,6 +6,7 @@ class FolkFriendWASMWrapper {
     constructor() {
         this.folkfriendWASM = null;
         this.abcStringBySetting = {};
+        this.tuneMeta = {};
 
         this.loadedWASM = new Promise((resolve) => {
             this.setLoadedWASM = resolve;
@@ -38,7 +39,7 @@ class FolkFriendWASMWrapper {
         // TODO better environments
         // TODO better proxying of resources
 
-        const url = "https://folkfriend-app-data.web.app/nud-meta.json";
+        const url = `${process.env.INDEX_BASE}/nud-meta.json`;
 
         let indexData = await fetch(url)
             .then((response) => response.json())
@@ -52,8 +53,7 @@ class FolkFriendWASMWrapper {
 
         // TODO better environments
         // TODO better proxying of resources
-        const url =
-            "https://folkfriend-app-data.web.app/folkfriend-non-user-data.json";
+        const url = `${process.env.INDEX_BASE}/folkfriend-non-user-data.json`;
 
         // Fetch
         let indexData = await fetch(url)
@@ -68,9 +68,15 @@ class FolkFriendWASMWrapper {
             indexData.settings[settingID].abc = "";
         }
 
+        // Optional per-tune metadata (source URL, genre, origin) from
+        //  indexes built by scripts/oldtime-index. Kept out of WASM too.
+        const tuneMeta = indexData.tunes || {};
+        delete indexData.tunes;
+
         const downloadedTuneIndex = {
             indexData: indexData,
             abcStrings: abcStringBySetting,
+            tuneMeta: tuneMeta,
         };
 
         console.timeEnd("index-fetch");
@@ -105,7 +111,10 @@ class FolkFriendWASMWrapper {
             // Store the version of this newly downloaded tune index
             const tuneIndexMetadata = await this.fetchTuneIndexMetadata();
             await set("tuneIndex", downloadedTuneIndex);
-            await set("tuneIndexMetadata", tuneIndexMetadata);
+            await set("tuneIndexMetadata", {
+                ...tuneIndexMetadata,
+                source: process.env.INDEX_BASE,
+            });
 
             analyticsData["days_since_update"] = 0;
             analyticsData["tune_index_metadata_version"] =
@@ -143,11 +152,18 @@ class FolkFriendWASMWrapper {
             //  whole index every week is a little overkill though and uses a
             //  lot of bandwidth (which may not be free). Only auto-update if
             //  it's been a while since the last update. A while = 4 weeks.
-            if (daysSinceUpdate >= 28) {
+            // A different index source (e.g. a locally built old-time
+            //  index) must replace the cached one straight away.
+            const sourceChanged =
+                tuneIndexMetadataLocal["source"] !== process.env.INDEX_BASE;
+            if (daysSinceUpdate >= 28 || sourceChanged) {
                 console.info("Upgrading tune index");
                 const downloadedTuneIndex = await this.fetchTuneIndexData();
                 await set("tuneIndex", downloadedTuneIndex);
-                await set("tuneIndexMetadata", tuneIndexMetadataRemote);
+                await set("tuneIndexMetadata", {
+                    ...tuneIndexMetadataRemote,
+                    source: process.env.INDEX_BASE,
+                });
                 analyticsData["days_since_update"] = 0;
                 analyticsData["tune_index_metadata_version"] =
                     tuneIndexMetadataRemote["v"];
@@ -172,6 +188,7 @@ class FolkFriendWASMWrapper {
         await this.loadedWASM;
         await this.folkfriendWASM.load_index_from_json_obj(tuneIndex.indexData);
         this.abcStringBySetting = tuneIndex.abcStrings;
+        this.tuneMeta = tuneIndex.tuneMeta || {};
         this.setLoadedIndex();
         console.timeEnd("tune-index-to-wasm");
     }
@@ -277,6 +294,11 @@ class FolkFriendWASMWrapper {
         await this.loadedIndex;
         const aliases = await this.folkfriendWASM.aliases_from_tune_id(tuneID);
         cb(JSON.parse(aliases));
+    }
+
+    async tuneMetaFromTuneID(tuneID, cb) {
+        await this.loadedIndex;
+        cb(this.tuneMeta[tuneID] || null);
     }
 }
 

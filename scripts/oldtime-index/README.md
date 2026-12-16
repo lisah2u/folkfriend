@@ -51,3 +51,26 @@ cp out/folkfriend-non-user-data.json ~/.folkfriend/   # used by the `folkfriend`
 
 The `folkfriend` CLI's WAV reader rejects some files (odd trailing byte).
 Re-encode first: `ffmpeg -i in.wav -ac 1 -ar 48000 -c:a pcm_s16le -fflags +bitexact -map_metadata -1 out.wav`.
+
+## Run the web app on the new index
+
+The app normally downloads its index from `folkfriend-app-data.web.app`.
+Build-time variable `VUE_APP_INDEX_BASE` points it elsewhere; a cached index
+from a different source is replaced on the next load. Tune pages link
+"Source" to the Tune Archive page when the index carries URLs.
+
+```bash
+# once: Rust -> WebAssembly for the app (needs wasm-pack: cargo install wasm-pack)
+cd rust && wasm-pack build --target bundler --release --no-default-features \
+  && mkdir -p ../app/src/wasm && cp pkg/* ../app/src/wasm/ && cd ..
+
+# index files go in app/public/res/ (git-ignored)
+mkdir -p app/public/res && cp scripts/oldtime-index/out/*.json app/public/res/
+
+cd app && npm install
+VUE_APP_INDEX_BASE=/res npm run serve        # dev server, http://localhost:8080
+```
+
+On Node 17+ you may need `NODE_OPTIONS=--openssl-legacy-provider`.
+Checked: with the 2017 index the app loads it (about 0.3 s), name search
+works and tune pages render sheet music.

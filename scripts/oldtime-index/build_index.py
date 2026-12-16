@@ -226,9 +226,9 @@ def main():
     with open(out_path, 'w') as f:
         json.dump(index, f, ensure_ascii=False, separators=(',', ':'))
     size = os.path.getsize(out_path)
-    # The app re-downloads the index whenever "v" changes.
+    # "v" is in days, like the original index's version number.
     with open(os.path.join(args.out_dir, 'nud-meta.json'), 'w') as f:
-        json.dump({'v': int(time.time()), 'size': size}, f)
+        json.dump({'v': int(time.time() // 86400), 'size': size}, f)
     with open(os.path.join(args.out_dir, 'build-report.json'), 'w') as f:
         json.dump({'tunes': len(index['aliases']),
                    'settings': len(index['settings']),
