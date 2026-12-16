@@ -1,0 +1,53 @@
+# Old-time tune index
+
+Scripts that replace FolkFriend's thesession.org (Irish) tune index with
+tunes from the [Traditional Tune Archive](https://tunearch.org), which is
+rich in American old-time repertoire.
+
+```
+crawl_tunearch.py ──> tunes.json ──> build_index.py ──> folkfriend-non-user-data.json
+records_from_abc_file.py (2017 dump) ─┘
+```
+
+| Script | What it does |
+| --- | --- |
+| `crawl_tunearch.py` | Polite, resumable crawl of tunearch `/wiki/` tune pages (ABC + genre, region, rhythm, aliases). Respects robots.txt and its 5 s crawl delay; never touches the API. |
+| `records_from_abc_file.py` | Converts a plain ABC file (e.g. the April 2017 `all-abcs.txt` dump) into the same tune-record JSON, minus metadata. |
+| `build_index.py` | Builds the FolkFriend index: splits settings, normalises key/mode, computes contours, de-duplicates aliases. Tune-level metadata goes in an extra top-level `tunes` key that the Rust library ignores. |
+| `abc_contour.py` | ABC → contour string, ported from the original (since deleted) index builder so contours match what the audio decoder emits. |
+
+## Setup (Mac)
+
+```bash
+brew install abcmidi
+pip install requests lxml py_midicsv
+```
+
+## Crawl
+
+```bash
+cd scripts/oldtime-index
+python crawl_tunearch.py crawl --limit 5   # quick test
+python crawl_tunearch.py status
+python crawl_tunearch.py crawl             # full run, ~3.5 days; Ctrl-C to pause, rerun to resume
+python crawl_tunearch.py export tunes.json
+```
+
+## Build and use the index
+
+```bash
+python build_index.py tunes.json out/
+cp out/folkfriend-non-user-data.json ~/.folkfriend/   # used by the `folkfriend` CLI
+```
+
+## Checks done
+
+* Contour port vs. the shipped index: 376/400 random thesession settings
+  reproduce the stored contour exactly; the rest differ in repeat/ending and
+  triplet handling between abc2midi versions (median similarity 0.84).
+* 2017 dump → 21,777 tunes, 22,891 settings, 12 without a contour, 13 MB.
+* Synthetic audio (timidity, 12 s, fiddle) of 7 old-time standards queried
+  against that index: 6/7 ranked first.
+
+The `folkfriend` CLI's WAV reader rejects some files (odd trailing byte).
+Re-encode first: `ffmpeg -i in.wav -ac 1 -ar 48000 -c:a pcm_s16le -fflags +bitexact -map_metadata -1 out.wav`.
