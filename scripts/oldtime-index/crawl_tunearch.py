@@ -203,6 +203,10 @@ def crawl(db, limit):
             elif response.ok:
                 record = parse_tune_page(response.text, title)
                 status = 'tune' if record else 'other'
+            else:
+                print(f'\n  {title}: HTTP {response.status_code} '
+                      f'(server: {response.headers.get("server", "?")}, '
+                      f'cf-mitigated: {response.headers.get("cf-mitigated", "-")})')
         except PermissionError as err:
             print(f'\n  skipping: {err}')
             status = 'other'
