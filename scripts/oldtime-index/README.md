@@ -74,3 +74,25 @@ VUE_APP_INDEX_BASE=/res npm run serve        # dev server, http://localhost:8080
 On Node 17+ you may need `NODE_OPTIONS=--openssl-legacy-provider`.
 Checked: with the 2017 index the app loads it (about 0.3 s), name search
 works and tune pages render sheet music.
+
+## Evaluate on recordings
+
+```bash
+python evaluate.py manifest.csv \
+  --index thesession=path/to/original.json --index tunearch=out/folkfriend-non-user-data.json
+```
+
+`manifest.csv` has `path,title` columns (alternatives separated by `|`).
+Three 12-second slices are cut from each recording (15–75% of its length),
+and a recording counts as found when any slice ranks the right tune.
+
+`merge_indexes.py` combines indexes (e.g. thesession + Tune Archive) with
+non-colliding IDs.
+
+First results (Dec 2026, 2017 Tune Archive dump):
+
+| Index | Clean recordings (80): top-1 / top-10 | Jam clips (36): top-1 / top-10 | Tunes present (clean / jam) |
+| --- | --- | --- | --- |
+| thesession (original) | 26% / 29% | 14% / 22% | 40 / 17 |
+| Tune Archive 2017 | 18% / 20% | 11% / 22% | 42 / 15 |
+| merged | 28% / 32% | 17% / 25% | 57 / 24 |
