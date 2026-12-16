@@ -52,10 +52,20 @@ cp out/folkfriend-non-user-data.json ~/.folkfriend/   # used by the `folkfriend`
 The `folkfriend` CLI's WAV reader rejects some files (odd trailing byte).
 Re-encode first: `ffmpeg -i in.wav -ac 1 -ar 48000 -c:a pcm_s16le -fflags +bitexact -map_metadata -1 out.wav`.
 
+## Make the merged index the default
+
+```bash
+scripts/oldtime-index/make_default_index.sh   # uses ~/code/tunearch-corpus/all-abcs.txt
+```
+
+Builds the Tune Archive index, merges it with the original thesession index,
+and installs the result in `app/public/res/` (the web app's default source)
+and `~/.folkfriend/` (read by the `folkfriend` CLI).
+
 ## Run the web app on the new index
 
-The app normally downloads its index from `folkfriend-app-data.web.app`.
-Build-time variable `VUE_APP_INDEX_BASE` points it elsewhere; a cached index
+In this fork the app loads its index from `/res` (i.e. `app/public/res/`).
+Set `VUE_APP_INDEX_BASE=https://folkfriend-app-data.web.app` for the original; a cached index
 from a different source is replaced on the next load. Tune pages link
 "Source" to the Tune Archive page when the index carries URLs.
 
@@ -68,7 +78,7 @@ cd rust && wasm-pack build --target bundler --release --no-default-features \
 mkdir -p app/public/res && cp scripts/oldtime-index/out/*.json app/public/res/
 
 cd app && npm install
-VUE_APP_INDEX_BASE=/res npm run serve        # dev server, http://localhost:8080
+npm run serve        # dev server, http://localhost:8080
 ```
 
 On Node 17+ you may need `NODE_OPTIONS=--openssl-legacy-provider`.
