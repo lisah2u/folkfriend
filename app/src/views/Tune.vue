@@ -47,7 +47,7 @@
                         :abc="settingData.abc"
                         :mode="settingData.mode"
                         :meter="settingData.meter"
-                        :url="`${sourceTheSession}#setting${settingData.setting_id}`" />
+                        :url="settingURL(settingData)" />
                 </v-expansion-panel-content>
             </v-expansion-panel>
         </v-expansion-panels>
@@ -101,7 +101,9 @@ export default {
                 openInNew: mdiOpenInNew,
 
             },
-            sourceTheSession: `https://thesession.org/tunes/${this.tuneID}`
+            sourceTheSession: `https://thesession.org/tunes/${this.tuneID}`,
+            // Set for indexes that carry their own source links (tunearch).
+            sourceURL: null,
         };
     },
     created: async function () {
@@ -113,6 +115,8 @@ export default {
 
         this.settings = await ffBackend.settingsFromTuneID(this.tuneID);
         let aliases = await ffBackend.aliasesFromTuneID(this.tuneID);
+        const tuneMeta = await ffBackend.tuneMetaFromTuneID(this.tuneID);
+        this.sourceURL = (tuneMeta && tuneMeta.url) || null;
 
         // Expand this.settings with chords where relevant
         // TODO move this function about and actually write it properly
@@ -173,8 +177,12 @@ export default {
                 panels.$children[expandedIndex].$el.scrollIntoView();
             }
         },
+        settingURL: function (settingData) {
+            return this.sourceURL ||
+                `${this.sourceTheSession}#setting${settingData.setting_id}`;
+        },
         sourceClicked: function () {
-            window.open(this.sourceTheSession);
+            window.open(this.sourceURL || this.sourceTheSession);
         }
     },
 };

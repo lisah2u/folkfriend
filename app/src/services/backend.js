@@ -226,6 +226,17 @@ class FFBackend {
             );
         });
     }
+
+    async tuneMetaFromTuneID(tuneID) {
+        return new Promise((resolve) => {
+            this.folkfriendWorker.tuneMetaFromTuneID(
+                tuneID,
+                Comlink.proxy((response) => {
+                    resolve(response);
+                }),
+            );
+        });
+    }
 }
 
 const ffBackend = new FFBackend();

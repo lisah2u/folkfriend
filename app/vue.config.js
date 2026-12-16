@@ -11,6 +11,13 @@ module.exports = {
             new webpack.DefinePlugin({
                 'process.env': {
                     PACKAGE_VERSION: '"' + version + '"',
+                    // Where the tune index is served from. Defaults to the
+                    //  locally built old-time index in public/res/ (see
+                    //  scripts/oldtime-index/make_default_index.sh). Set
+                    //  VUE_APP_INDEX_BASE=https://folkfriend-app-data.web.app
+                    //  for the original thesession.org index.
+                    INDEX_BASE: JSON.stringify(
+                        process.env.VUE_APP_INDEX_BASE || '/res'),
                 },
             }),
         ],

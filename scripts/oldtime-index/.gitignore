@@ -1,0 +1,4 @@
+tunearch.sqlite*
+tunes.json
+out/
+__pycache__/
